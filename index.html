@@ -1250,7 +1250,7 @@ details.mine[open] > summary { margin-bottom: 8px; }
   // ---------------- Per-device storage ----------------
   const KEY = 'hungjury.v1';
   const Store = {
-    data: { roster: ['', '', '', '', ''], settings: { sound: true, voice: true, jurorVoices: true, tone: 'mix', cases: null, timer: null, bots: null }, used: [], game: null },
+    data: { roster: ['', '', '', '', ''], settings: { sound: true, voice: false, jurorVoices: false, tone: 'mix', cases: null, timer: null, bots: null }, used: [], game: null },
     load() {
       try {
         const s = localStorage.getItem(KEY);
@@ -1258,11 +1258,14 @@ details.mine[open] > summary { margin-bottom: 8px; }
         const o = JSON.parse(s);
         if (Array.isArray(o.roster) && o.roster.length >= 1) this.data.roster = o.roster.map(cleanName).slice(0, E.MAX_PLAYERS);
         if (o.settings && typeof o.settings === 'object') Object.assign(this.data.settings, o.settings);
+        // Captions-first (Dec 2026): voice defaults off; one-time migration for existing saves.
+        if (o.settings && !('voiceOffV1' in o.settings)) { this.data.settings.voice = false; this.data.settings.jurorVoices = false; }
+        this.data.settings.voiceOffV1 = true;
         if (Array.isArray(o.used)) this.data.used = o.used.filter(id => CASE[id]).slice(-60);
         if (o.game && o.game.v === 1 && Array.isArray(o.game.caseIds) && o.game.caseIds.every(id => CASE[id])) this.data.game = o.game;
       } catch (e) { /* storage blocked: play without it */ }
     },
-    save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* ignore */ } },
+    save() { this.data.settings.voiceOffV1 = true; try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* ignore */ } },
   };
   Store.load();
   const S = () => Store.data.settings;
